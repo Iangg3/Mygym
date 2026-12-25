@@ -1,4 +1,5 @@
 import { tempoSheet } from './components/Tempo.jsx'
+import { applyMeso } from './lib/meso.js'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
 import { normalizeTempo, repSec } from './lib/tempo.js'
@@ -4389,7 +4390,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
-  const entries = first.length ? [...first, ...built.entries] : built.entries
+  const entries = applyMeso(st, first.length ? [...first, ...built.entries] : built.entries, start ? isoOf(new Date(start)) : todayISO())
   const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
   update(s => {
     s.active = {
