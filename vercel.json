@@ -1,6 +1,0 @@
-{
-  "framework": null,
-  "installCommand": "cd frontend && npm ci --ignore-scripts",
-  "buildCommand": "cd frontend && VITE_MOBILE=1 npx vite build && node ../scripts/catalogue/stage-media.mjs dist",
-  "outputDirectory": "frontend/dist"
-}
