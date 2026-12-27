@@ -46,6 +46,10 @@ import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  // RIR activado de fábrica: solo si nunca se ha elegido nada en Ajustes.
+  useEffect(() => {
+    if (S.effort == null && S.showRir === undefined) useStore.getState().update(s => { s.effort = 'rir' })
+  }, [S.effort, S.showRir])
   const user = useStore(s => s.user)
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
@@ -289,7 +293,7 @@ export default function Home() {
       { id: 'challenges', node: <ChallengesCard S={S} /> },
       // Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
       // arrival at the gym; folds away per user via the "Gym check-in" switch in Settings.
-      { id: 'checkin', node: on('checkin') && (
+      { id: 'checkin', node: false && (
         <div className="card tap-host checkin-card">
           <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
             action={<Icon name="chevronRight" className="chev" />} />

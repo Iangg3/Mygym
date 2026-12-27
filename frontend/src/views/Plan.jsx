@@ -539,41 +539,16 @@ function Routines({ S, update, nav }) {
         })
         // Starred routines first, under Favourites (#327, lib/routine-favs.js): out of their
         // folder while starred, so each routine shows once. Edit still orders S.routines itself.
-        : [...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
-          ...groupRoutines(routines.filter(r => !isFavRoutine(r)))].map(g => {
-          if (!g.routines.length) return null
-          const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
-          const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
-            data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined }}>{(r, canSwipe) => {
-          const row = <div className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
-            <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-            <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{sub(r)}</div></div>
-            <MiniBodyMap routines={[r]} body={S.body} />
-            <Icon name="chevronRight" className="chev" /></div>
-          // Swipe (v1.3.11, Settings → Swipe actions): toward the start deletes with an Undo,
-          // toward the end duplicates. Edit's minus and the routine's own page stay the way in
-          // for a keyboard and a screen reader.
-          return swipe
-            ? <SwipeRow className="swrow-item" copyLabel={t('Duplicate')} deleteName={t('Delete {0}', said(r.name))} copyName={nameIn(r.name, t('Duplicate'))}
-              onDelete={() => remove(r)} onCopy={() => duplicate(r)} canSwipe={canSwipe}
-              flash={flash?.id === r.id ? flash.n : 0}>{row}</SwipeRow>
-            : row
-        }}</HeldRoutines>
-          if (g.fav) return <div key="favs" className="plan-folder-sect plan-favs">
-            <h4 className="sec plan-favs-h"><Icon name="starFill" className="fav-star" />{t('Favourites')}</h4>
-            {list}
-          </div>
-          if (!g.folder) return list
-          // A folder's header folds its routines away; where it was left is remembered here.
-          return <div key={'f' + g.folder} className="plan-folder-sect">
-            <button type="button" className="plan-folder" aria-expanded={open} onClick={() => toggleFolder(g.folder, !open)}>
-              <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
-              <Icon name="chevronRight" className="chev" />
-            </button>
-            {list}
-          </div>
-        })}
-      <p className="sect-f">{edit ? t('Drag to reorder. Tap the minus to delete.') : t('Tap a routine to edit it, or hold it to move it. Delete is behind Edit.')}</p>
+        : <div className="list"><div className="item" {...tappable(() => nav('/plan/r/' + routines[0].id))}>
+            <span className="lrow-i"><Icon name="dumbbell" /></span>
+            <div className="grow"><div className="tt">{S.planName || 'Mi rutina'}</div><div className="ss">{routines.length} días · {routines.map(r => r.name).join(', ')}</div></div>
+            <button type="button" className="iconbtn" aria-label="Cambiar nombre" onClick={e => {
+              e.stopPropagation()
+              const n = window.prompt('Nombre de la rutina', S.planName || 'Mi rutina')?.trim()
+              if (n) update(s => { s.planName = n })
+            }}><Icon name="pencil" /></button>
+            <Icon name="chevronRight" className="chev" /></div></div>}
+      <p className="sect-f">{edit ? t('Drag to reorder. Tap the minus to delete.') : 'Toca tu rutina para verla día a día. Para ordenar o borrar días, pulsa Editar.'}</p>
     </> : <>
       <EmptyState icon="clipboard" title={t('No routines yet.')} text={t('Make one, or grab the starter plan to get going.')}>
         <Button variant="tinted" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
