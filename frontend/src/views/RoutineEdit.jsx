@@ -9,7 +9,6 @@ import { uid, exerciseNameText } from '../lib/format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
-import { Thumb } from '../components/Media.jsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, printPlanSheet } from '../sheets.jsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.js'
 import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
@@ -255,7 +254,7 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       // finger can still scroll the list, and a mouse scrolls with its wheel. preventDefault
       // keeps the press from starting a text selection or the row's swipe-to-delete, which
       // listen to the mouse events a pointerdown would otherwise go on to fire.
-      if (event.pointerType === 'mouse' && target.closest('[data-drag-handle]')) {
+      if (target.closest('[data-drag-handle]')) {
         event.preventDefault()
         lift(gesture)
         return
@@ -540,6 +539,95 @@ export default function RoutineEdit() {
       <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update(s => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
     </div>
 
+    {missingCount > 0 && <div className="card" style={{ marginBottom: 16, borderColor: 'var(--orange)' }}>
+      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <Icon name="warning" style={{ color: 'var(--orange)' }} />
+        <div className="small">{t('{0} of {1} exercises need equipment outside "{2}"', missingCount, r.ex.length, profile.name)}</div>
+      </div>
+    </div>}
+
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, margin: '4px 0 10px' }}>
+      {S.routines.map((x, k) => <button key={x.id} aria-label={'Día ' + (k + 1)} onClick={() => nav('/plan/r/' + x.id, { replace: true })}
+        style={{ width: 28, height: 28, padding: 8, border: 0, background: 'none' }}>
+        <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: 99, background: x.id === id ? 'var(--acc)' : 'var(--surface-3)' }} /></button>)}
+      <Button size="sm" icon="plus" aria-label="Añadir día" onClick={() => {
+        const nuevo = { id: uid(), name: 'Día ' + (S.routines.length + 1), emoji: r.emoji, ex: [] }
+        update(s => { s.routines.push(nuevo) }); nav('/plan/r/' + nuevo.id, { replace: true })
+      }} />
+    </div>
+    <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 12 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'var(--surface-2)' }}>
+      <span style={{ background: 'var(--acc)', color: 'var(--on-acc)', borderRadius: 99, padding: '6px 14px', fontWeight: 600, whiteSpace: 'nowrap' }}>Día {S.routines.findIndex(x => x.id === id) + 1}</span>
+      <b style={{ flex: 1, fontSize: 'var(--fs-title3)' }}>{r.name}</b>
+    </div>
+    {r.ex.length ? <div ref={reorder.listRef} onClickCapture={reorder.onClickCapture}
+      className={'list routine-list' + (reorder.drag ? ' is-reordering' : '')}>{r.ex.map((e, i, all) => {
+      // An unresolvable id is shown rather than skipped — hiding it left an entry you
+      // could neither see nor delete, but that still turned up in the workout.
+      const ex = exOr(e.id)
+      const noEquip = profile && !exAvailable(S, ex)
+      const linkedPrev = i > 0 && e.sg && r.ex[i - 1].sg === e.sg
+      // At a superset's edge an arrow takes the exercise out of it rather than past a neighbour.
+      const leavesUp = inSS.has(i) && !linkedPrev
+      const leavesDown = inSS.has(i) && r.ex[i + 1]?.sg !== e.sg
+      const isDragging = reorder.drag && i >= reorder.drag.first && i <= reorder.drag.last
+      // A unit between where the held one was and where it would land slides out of its way.
+      const pos = unitPos.get(i), d = reorder.drag
+      const shift = d && !isDragging ? (d.slot > d.source && pos > d.source && pos <= d.slot ? -d.room : d.slot < d.source && pos >= d.slot && pos < d.source ? d.room : 0) : 0
+      const flipKey = e.id + '#' + all.slice(0, i).filter(x => x.id === e.id).length
+      const removeHere = () => removeRoutineExercise(id, i)
+      // What the row's buttons are called (P4): the exercise, with its place in the routine when
+      // the same exercise is in it twice, so no two rows share a "Move up".
+      const rowName = r.ex.filter(x => x.id === e.id).length > 1 ? `${i + 1}. ${exerciseNameText(ex)}` : exerciseNameText(ex)
+      // A tap anywhere on the row opens the exercise's sheet; its Remove is the keyboard's way
+      // to take it out. The row itself is no button (it holds the link and Move buttons, which a
+      // screen reader would lose inside one): the name is, a real <button> stretched over the row
+      // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
+      // neither opens the sheet nor fills the row. The long press treats it as the row
+      // (data-row-open, useRoutineReorder).
+      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
+      const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
+          {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
+              long press stay the way in for a keyboard and a finger. */}
+          <span className="routine-grip" data-drag-handle aria-hidden="true" title={t('Reorder exercises')} style={{ display: 'inline-flex', touchAction: 'none', padding: '10px 6px' }}><Icon name="grip" /></span>
+          {ssPos.has(i) && <span className="ss-pos" aria-label={t('Superset position {0}', ssPos.get(i))}>{ssPos.get(i)}</span>}
+          
+          <button type="button" className="grow item-open tap-main" data-row-open aria-haspopup="dialog" onClick={openEx}><span className={`tt ${exerciseNameClass(ex)}`} style={{ whiteSpace: 'normal' }}>{exerciseNameFor(ex)}</span><span className="ss">{(e.mode || 'reps') === 'reps' && e.reps && !e.pyramid ? `${e.sets || 1} sets x ${e.repsMin && e.repsMin < e.reps ? e.repsMin + ' - ' : ''}${e.reps} repeticiones` : exLine(viewTarget(S, e.id, e), exUnitOf(S, e.id), speedUnitOf(S), tmAtFor(S, e, r))}</span>
+            {e.note && <span className="small dim" style={{ marginTop: 2 }}>{e.note}</span>}</button>
+          {noEquip && <span className="tag" style={{ color: 'var(--orange-ink)', borderColor: 'var(--orange)' }} title={t('Needs {0}, which isn’t in your active profile', t(ex.eq))}><Icon name="warning" /></span>}
+          <button type="button" className="iconbtn" aria-label={'Opciones de ' + rowName} onClick={openEx}>⋮</button>
+        </div>
+      return <div key={i} data-routine-row data-ex-index={i} data-flip-key={flipKey} data-tour={i === 0 ? 'routine-ex' : undefined}
+        className={'routine-drag-row' + (isDragging ? ' is-dragging' : '')}
+        style={reorder.quiet ? { transition: 'none' }
+          : isDragging ? { transform: `translate3d(0, ${d.deltaY}px, 0)`, scale: '1.02' }
+          : d ? { transform: `translate3d(0, ${shift}px, 0)`, transition: `transform ${SLIDE_MS}ms ${EASE}` } : undefined}>
+        {unitFirst.has(i) && (() => {
+          const meta = supersetMeta(r.ex, unitOf.get(i))
+          return <button type="button" className="ss-label ss-label-btn" onClick={() => editSuperset(i)} title={t('Name and rest of this superset')}>
+            {(() => {
+              const circ = circuitOf(r.ex, unitOf.get(i))
+              return circ ? <><Icon name="stopwatch" /><span className="ss-label-name">{meta.name ? `${meta.name} · ${circuitLine(circ)}` : circuitLine(circ)}</span></>
+                : <><Icon name="link" /><span className="ss-label-name">{meta.name || t('Superset')}</span>
+                  {meta.gap > 0 && <span className="dim">· {t('{0} between exercises', fmtRest(meta.gap))}</span>}
+                  {meta.rest > 0 && <span className="dim">· {t('{0} rest after each round', fmtRest(meta.rest))}</span>}</>
+            })()}
+            <Icon name="pencil" />
+          </button>
+        })()}
+        {/* Swipe (v1.3.11, Settings → Swipe actions): toward the start takes the exercise out,
+            with an Undo; nothing on the other side. The long press still picks the row up to
+            reorder it (a press that has lifted keeps the swipe out), and the row's sheet keeps
+            Remove for a keyboard. Rows are keyed by index, so the row shuts when the count changes. */}
+        {swipe
+          ? <SwipeRow className="swrow-item" deleteLabel={t('Remove')} deleteName={t('Remove {0}', said(rowName))} deleteIcon="minus" closeKey={r.ex.length}
+            canSwipe={() => !reorder.lifted()} onDelete={removeHere}>{item}</SwipeRow>
+          : item}
+      </div>
+    })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{t('No exercises yet. Add your first one!')}</div>}
+    <button type="button" data-tour="routine-add" onClick={addExercise} style={{ width: '100%', border: 0, padding: 16, fontWeight: 700, fontSize: 'var(--fs-callout)', background: 'var(--acc)', color: 'var(--on-acc)' }}>Añadir ejercicios</button>
+    </div>
+    <details style={{ marginBottom: 12 }}><summary style={{ padding: '12px 4px', fontWeight: 600 }}>Más opciones de la rutina</summary>
     {/* A note for the whole routine (#1742, lib/routine-note.ts): shown at the top of its workouts. */}
     <textarea className="input routine-note" data-routine-note rows={2} maxLength={ROUTINE_NOTE_MAX} aria-label={t('Routine note')}
       placeholder={t('How to run this routine. Shown at the top of the workout.')} defaultValue={routineNoteOf(r)}
@@ -574,92 +662,7 @@ export default function RoutineEdit() {
         : t(POLICY_DESC[r.prog || profileRule(S)] || POLICY_DESC.linear) + ' ' + t('Applies to every exercise in this routine that does not set its own rule.')}
     </div>
 
-    {missingCount > 0 && <div className="card" style={{ marginBottom: 16, borderColor: 'var(--orange)' }}>
-      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <Icon name="warning" style={{ color: 'var(--orange)' }} />
-        <div className="small">{t('{0} of {1} exercises need equipment outside "{2}"', missingCount, r.ex.length, profile.name)}</div>
-      </div>
-    </div>}
-
-    {/* "Add exercise" heads the list (v1.3.11): with it under the last exercise, a long routine
-        had to be scrolled to the bottom before anything could be added. */}
-    <div className="row between plan-sec-h routine-ex-h">
-      <h4 className="sec">{t('Exercises')}</h4>
-      <Button size="sm" variant="tinted" icon="plus" data-tour="routine-add" onClick={addExercise}>{t('Add exercise')}</Button>
-    </div>
-    {r.ex.length ? <div ref={reorder.listRef} onClickCapture={reorder.onClickCapture}
-      className={'list routine-list' + (reorder.drag ? ' is-reordering' : '')}>{r.ex.map((e, i, all) => {
-      // An unresolvable id is shown rather than skipped — hiding it left an entry you
-      // could neither see nor delete, but that still turned up in the workout.
-      const ex = exOr(e.id)
-      const noEquip = profile && !exAvailable(S, ex)
-      const linkedPrev = i > 0 && e.sg && r.ex[i - 1].sg === e.sg
-      // At a superset's edge an arrow takes the exercise out of it rather than past a neighbour.
-      const leavesUp = inSS.has(i) && !linkedPrev
-      const leavesDown = inSS.has(i) && r.ex[i + 1]?.sg !== e.sg
-      const isDragging = reorder.drag && i >= reorder.drag.first && i <= reorder.drag.last
-      // A unit between where the held one was and where it would land slides out of its way.
-      const pos = unitPos.get(i), d = reorder.drag
-      const shift = d && !isDragging ? (d.slot > d.source && pos > d.source && pos <= d.slot ? -d.room : d.slot < d.source && pos >= d.slot && pos < d.source ? d.room : 0) : 0
-      const flipKey = e.id + '#' + all.slice(0, i).filter(x => x.id === e.id).length
-      const removeHere = () => removeRoutineExercise(id, i)
-      // What the row's buttons are called (P4): the exercise, with its place in the routine when
-      // the same exercise is in it twice, so no two rows share a "Move up".
-      const rowName = r.ex.filter(x => x.id === e.id).length > 1 ? `${i + 1}. ${exerciseNameText(ex)}` : exerciseNameText(ex)
-      // A tap anywhere on the row opens the exercise's sheet; its Remove is the keyboard's way
-      // to take it out. The row itself is no button (it holds the link and Move buttons, which a
-      // screen reader would lose inside one): the name is, a real <button> stretched over the row
-      // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
-      // neither opens the sheet nor fills the row. The long press treats it as the row
-      // (data-row-open, useRoutineReorder).
-      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
-      const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
-          {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
-              long press stay the way in for a keyboard and a finger. */}
-          <span className="routine-grip" data-drag-handle aria-hidden="true" title={t('Reorder exercises')}><Icon name="grip" /></span>
-          {ssPos.has(i) && <span className="ss-pos" aria-label={t('Superset position {0}', ssPos.get(i))}>{ssPos.get(i)}</span>}
-          <Thumb ex={ex} />
-          <button type="button" className="grow item-open tap-main" data-row-open aria-haspopup="dialog" onClick={openEx}><span className={`tt ${exerciseNameClass(ex)}`}>{exerciseNameFor(ex)}</span><span className="ss">{exLine(viewTarget(S, e.id, e), exUnitOf(S, e.id), speedUnitOf(S), tmAtFor(S, e, r))}</span>
-            {e.note && <span className="small dim" style={{ marginTop: 2 }}>{e.note}</span>}</button>
-          {noEquip && <span className="tag" style={{ color: 'var(--orange-ink)', borderColor: 'var(--orange)' }} title={t('Needs {0}, which isn’t in your active profile', t(ex.eq))}><Icon name="warning" /></span>}
-          {/* One rail (P4): the superset link beside the two move buttons, each a finger-sized
-              target (index.css .re-rail). The first exercise has nothing above to link to, so its
-              link cell stays empty and the arrows keep their place down the list. */}
-          <div className="re-rail">
-            {i > 0 ? <button className={'iconbtn re-link' + (linkedPrev ? ' on-ss' : '')} title={t('Superset with exercise above')} aria-label={nameIn(rowName, t('Superset with exercise above'))} aria-pressed={!!linkedPrev} onClick={() => toggleLink(i)}><Icon name="link" /></button>
-              : <span className="re-link" aria-hidden="true" />}
-            <button className="vh re-up" aria-label={t('Move {0} up', said(rowName))} title={leavesUp ? t('Move out of the superset') : t('Move up')} disabled={!moveRoutineEntry(r.ex, i, -1)} onClick={() => move(i, -1)}><Icon name="chevronUp" /></button>
-            <button className="vh re-down" aria-label={t('Move {0} down', said(rowName))} title={leavesDown ? t('Move out of the superset') : t('Move down')} disabled={!moveRoutineEntry(r.ex, i, 1)} onClick={() => move(i, 1)}><Icon name="chevronDown" /></button>
-          </div>
-        </div>
-      return <div key={i} data-routine-row data-ex-index={i} data-flip-key={flipKey} data-tour={i === 0 ? 'routine-ex' : undefined}
-        className={'routine-drag-row' + (isDragging ? ' is-dragging' : '')}
-        style={reorder.quiet ? { transition: 'none' }
-          : isDragging ? { transform: `translate3d(0, ${d.deltaY}px, 0)`, scale: '1.02' }
-          : d ? { transform: `translate3d(0, ${shift}px, 0)`, transition: `transform ${SLIDE_MS}ms ${EASE}` } : undefined}>
-        {unitFirst.has(i) && (() => {
-          const meta = supersetMeta(r.ex, unitOf.get(i))
-          return <button type="button" className="ss-label ss-label-btn" onClick={() => editSuperset(i)} title={t('Name and rest of this superset')}>
-            {(() => {
-              const circ = circuitOf(r.ex, unitOf.get(i))
-              return circ ? <><Icon name="stopwatch" /><span className="ss-label-name">{meta.name ? `${meta.name} · ${circuitLine(circ)}` : circuitLine(circ)}</span></>
-                : <><Icon name="link" /><span className="ss-label-name">{meta.name || t('Superset')}</span>
-                  {meta.gap > 0 && <span className="dim">· {t('{0} between exercises', fmtRest(meta.gap))}</span>}
-                  {meta.rest > 0 && <span className="dim">· {t('{0} rest after each round', fmtRest(meta.rest))}</span>}</>
-            })()}
-            <Icon name="pencil" />
-          </button>
-        })()}
-        {/* Swipe (v1.3.11, Settings → Swipe actions): toward the start takes the exercise out,
-            with an Undo; nothing on the other side. The long press still picks the row up to
-            reorder it (a press that has lifted keeps the swipe out), and the row's sheet keeps
-            Remove for a keyboard. Rows are keyed by index, so the row shuts when the count changes. */}
-        {swipe
-          ? <SwipeRow className="swrow-item" deleteLabel={t('Remove')} deleteName={t('Remove {0}', said(rowName))} deleteIcon="minus" closeKey={r.ex.length}
-            canSwipe={() => !reorder.lifted()} onDelete={removeHere}>{item}</SwipeRow>
-          : item}
-      </div>
-    })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{t('No exercises yet. Add your first one!')}</div>}
+    </details>
 
     {/* Coverage of the routine as planned, so a gap shows up while you're building it
         rather than after a month of training around it. */}
