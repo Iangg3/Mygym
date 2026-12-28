@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
 import { exOr } from '../lib/exercises.ts'
@@ -34,6 +34,7 @@ const BMI_LABEL = { under: 'Underweight', normal: 'Healthy range', over: 'Overwe
 
 export default function Tools() {
   const nav = useNavigate()
+  const solo = useSearchParams()[0].get('solo') === 'scores'
   const S = countedS(useStore(s => s.S))
   const update = useStore(s => s.update)
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
@@ -59,14 +60,15 @@ export default function Tools() {
 
   return <>
     <div className="hdr"><button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Tools')}</h1>
+      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{solo ? t('Strength scores') : t('Tools')}</h1>
         <div className="sub">{t('Calculators, already filled in from your log.')}</div></div></div>
+    {solo ? <ScoresCard S={S} unit={unit} toKg={toKg} bwNow={bwNow} formula={formula} /> : <>
     <PercentCard S={S} lifts={lifts} unit={unit} formula={formula} />
     <RpeCard S={S} lifts={lifts} unit={unit} />
-    <ScoresCard S={S} unit={unit} toKg={toKg} bwNow={bwNow} formula={formula} />
     <BodyCard S={S} update={update} unit={unit} toKg={toKg} bwNow={bwNow} lenUnit={lenUnit} toCm={toCm} fromCm={fromCm}
       neck={latest('neck')} waist={latest('waist')} hips={latest('hips')} bodyFat={latest('bodyFat')} />
     <PaceCard S={S} />
+    </>}
     <div className="small dim tools-foot">{t('Estimates, not a lab. Good for planning, not for arguing.')}</div>
   </>
 }
