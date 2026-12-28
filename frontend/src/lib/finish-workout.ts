@@ -31,9 +31,9 @@ type Tick = { at: number; len: number }
 function finishedRow(set: SetRow): SetRow {
   if (!set) return set
   const sideMarked = isSideSet(set) && (set.sides.L.weightOrigin != null || set.sides.R.weightOrigin != null)
-  // A set's own rest (#609) was for this session only, so it isn't kept with the workout.
-  if (set.planSec == null && set.weightOrigin == null && set.restSec === undefined && !sideMarked) return set
-  const { planSec, weightOrigin, restSec: _ownRest, ...rest } = set
+  // A set's own rest is kept with the workout: lib/meso.js carries it to the next session.
+  if (set.planSec == null && set.weightOrigin == null && !sideMarked) return set
+  const { planSec, weightOrigin, ...rest } = set
   if (sideMarked) {
     const side = ({ weightOrigin: _, ...kept }: SetRow) => kept
     rest.sides = { ...rest.sides, L: side(rest.sides!.L!), R: side(rest.sides!.R!) }
