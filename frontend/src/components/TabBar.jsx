@@ -102,7 +102,7 @@ export default function TabBar({ onStart, onPick }) {
           : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Start')}</span>}
       </button>
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
-      <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />
+      <Tab active={on('graficas')} icon="chartLine" label="Gráficas" onClick={() => switchTab('/graficas')} tour="tab-library" />
     </nav>
   )
 }
