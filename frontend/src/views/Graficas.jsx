@@ -1,5 +1,8 @@
 import { useStore } from '../store/useStore.js'
 import { exName } from '../lib/coach.js'
+import { useUI } from '../store/useUI.js'
+import { exercisePicker } from '../sheets.jsx'
+import { Button } from '../components/ui.jsx'
 import LineChart from '../components/LineChart.jsx'
 
 // kg máximos por entreno (solo series marcadas como hechas)
@@ -13,22 +16,18 @@ function pointsOf(S, id) {
 export default function Graficas() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const ids = [...new Set([
-    ...S.routines.flatMap(r => r.ex.map(e => e.id)),
-    ...(S.workouts || []).flatMap(w => (w.entries || []).map(e => e.id)),
-  ])]
-  const chosen = (S.chartEx || []).filter(id => ids.includes(id))
+  const chosen = S.chartEx || []
+  // el mismo selector que al añadir ejercicios a una rutina
+  const add = () => exercisePicker(ex => {
+    update(s => { s.chartEx = [...new Set([...(s.chartEx || []), ex.id])] })
+    useUI.getState().toast('Añadido a Gráficas')
+  })
   const unit = S.unit || 'kg'
 
   return (
     <div className="narrow">
       <div className="hdr"><div><h1>Gráficas</h1><div className="sub">Elige los ejercicios que quieras seguir</div></div></div>
-      {ids.length === 0 && <p>Crea una rutina o termina un entreno para ver ejercicios aquí.</p>}
-      <select className="input" aria-label="Añadir ejercicio" value="" style={{ width: '100%', marginBottom: 12 }}
-        onChange={e => { const id = e.target.value; if (id) update(s => { s.chartEx = [...chosen, id] }) }}>
-        <option value="">+ Añadir ejercicio</option>
-        {ids.filter(id => !chosen.includes(id)).map(id => <option key={id} value={id}>{exName(id)}</option>)}
-      </select>
+      <Button icon="plus" onClick={add} style={{ width: '100%', marginBottom: 12, background: 'var(--acc)', color: 'var(--on-acc)' }}>Añadir ejercicios</Button>
       {chosen.map(id => {
         const p = pointsOf(S, id)
         return (
