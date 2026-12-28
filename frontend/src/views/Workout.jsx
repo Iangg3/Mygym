@@ -1117,10 +1117,16 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}
           {!pairTail && recordLine(i)}
           {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}
-          {!pairTail && setNoteOf(s) && <button type="button" className="setnote-line" aria-label={t('Edit note') + ': ' + setNoteOf(s)}
-            onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>
-            <Icon name="note" /><span>{setNoteOf(s)}</span>
-          </button>}
+          {!pairTail && <div style={{ display: 'flex', gap: 6, alignItems: 'center', margin: '2px 0 10px' }}>
+            <input className="input" style={{ flex: 1, minWidth: 0 }} maxLength={140} placeholder="Nota de la serie…"
+              aria-label={'Nota de la serie ' + (i + 1)} value={s.note || ''}
+              onChange={ev => { const v = ev.target.value; mutSet(i, row => { const { note: _n, ...rest } = row; return v ? { ...rest, note: v } : rest }) }} />
+            <span aria-hidden="true">⏱</span>
+            <input className="input" style={{ width: 64, textAlign: 'center' }} type="number" inputMode="numeric" min="0" step="15"
+              placeholder={String(S.restSec || 0)} aria-label={'Descanso en segundos de la serie ' + (i + 1)} value={s.restSec ?? ''}
+              onChange={ev => { const v = ev.target.value; mutSet(i, row => { const { restSec: _r, ...rest } = row; return v === '' ? rest : { ...rest, restSec: Math.max(0, Math.min(REST_MAX, Math.round(+v))) } }) }} />
+            <span className="small dim">s</span>
+          </div>}
           {/* The set's own form video: a badge, and the player right under the row on a tap. */}
           {!pairTail && setVideoOf(s) && <>
             {videosOn && <SetVideoBadge m={setVideoOf(s)} open={videoAt === i} onToggle={() => setVideoAt(videoAt === i ? null : i)} />}
