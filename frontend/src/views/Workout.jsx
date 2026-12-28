@@ -594,7 +594,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // stack changes from the loaded row before it, so a run of equal weights shows its plates once.
   // What to strip and what to add rides along, except in the compact view.
   const loadLine = key => {
-    if (!isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
+    return null   // sin la línea de discos por lado
     const at = loadSeq.findIndex(x => x.key === key)
     const L = at >= 0 ? loadSeq[at].load : null
     if (!L) return null

@@ -25,7 +25,7 @@ export default function Mesos() {
     const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
     const last = (s.mesos || []).at(-1)
     s.mesos = [...(s.mesos || []), {
-      id: Date.now().toString(36), name: 'Mesociclo ' + ((s.mesos || []).length + 1),
+      id: Date.now().toString(36), name: 'Mesociclo ' + (Math.max(0, ...(s.mesos || []).map(x => +x.name.split(' ')[1] || 0)) + 1),
       start: [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'),
       weeks: 6, plan: structuredClone(last?.plan || {}),
     }]
@@ -47,6 +47,10 @@ export default function Mesos() {
           {mesos.map((x, k) => <option key={x.id} value={k}>{x.name}</option>)}
         </select>}
         <Button size="sm" onClick={create}>+ Nuevo mesociclo</Button>
+        {m && <Button size="sm" style={{ color: 'var(--red)' }} onClick={() => {
+          if (!window.confirm('¿Borrar ' + m.name + '? Los entrenos hechos no se borran.')) return
+          update(s => { s.mesos = s.mesos.filter(x => x.id !== m.id) }); setMi(null); setSel(null)
+        }}>Borrar</Button>}
         {m && <input type="date" aria-label="Inicio" value={m.start}
           onChange={e => e.target.value && update(s => { s.mesos[i].start = e.target.value })} />}
       </div>
