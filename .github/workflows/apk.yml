@@ -1,0 +1,46 @@
+name: Crear APK
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Preparar la firma
+        env:
+          FIRMA: ${{ secrets.FIRMA }}
+        run: |
+          test -n "$FIRMA" || { echo "Falta el secreto FIRMA"; exit 1; }
+          echo "$FIRMA" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/firma.p12"
+      - name: Compilar la app
+        working-directory: frontend
+        env:
+          VITE_UPDATE_REPO: ${{ github.repository }}
+        run: |
+          npm ci
+          npm run build:mobile
+      - name: Crear el APK
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleSideloadRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/firma.p12" \
+            -Pandroid.injected.signing.store.password=mygym-apk \
+            -Pandroid.injected.signing.key.alias=mygym \
+            -Pandroid.injected.signing.key.password=mygym-apk
+          cp "$(find app/build/outputs/apk/sideload/release -name '*.apk' | head -n 1)" "$RUNNER_TEMP/Mygym.apk"
+      - name: Publicar para descargar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "apk-${{ github.run_number }}" "$RUNNER_TEMP/Mygym.apk" --repo "${{ github.repository }}" --title "Mygym APK ${{ github.run_number }}" --notes "APK de Mygym" --latest
