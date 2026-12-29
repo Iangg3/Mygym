@@ -45,6 +45,7 @@ export const PAGES = {
     { id: 'activity', label: 'Activity', group: 'overview' },
     { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'bodyweight', label: 'Body weight', group: 'body', needs: 'body' },
+    { id: 'scores', label: 'Strength scores', group: 'body' },
     { id: 'progress', label: 'Exercise progress', group: 'lifts' },
     { id: 'muscles', label: 'Sets per muscle', group: 'lifts' },
     { id: 'strength', label: 'Strength levels', group: 'lifts', needs: 'strength' },
@@ -67,7 +68,6 @@ export const STATS_LINKS = [
   { id: 'balance', label: 'Structural balance' },
   { id: 'journal', label: 'Journal' },
   { id: 'tools', label: 'Tools' },
-  { id: 'scores', label: 'Strength scores' },
   { id: 'month', label: 'Your month', needs: 'motivation' },
   { id: 'year', label: 'Your year', needs: 'motivation' },
 ]
