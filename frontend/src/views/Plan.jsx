@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import Mesos from './Mesos.jsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -142,7 +143,12 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }) {
 // The flash a row lands with when a swipe brought it (a duplicate, an undo): one per new value.
 let flashSeq = 0
 
+// La pantalla Plan es solo el mesociclo; las rutinas viven en Inicio (Home.jsx).
 export default function Plan() {
+  return <Mesos />
+}
+
+function PlanAnterior() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -212,7 +218,7 @@ export default function Plan() {
 
 // An empty routine, opened in its editor. From the Routines tab's header, and from the Schedule's
 // empty state: "Build my own plan" on Home lands there, and it said "Make one" without a way to.
-function newRoutine(update, nav) {
+export function newRoutine(update, nav) {
   const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
   update(s => { s.routines.push(r) })
   nav('/plan/r/' + r.id)
@@ -476,7 +482,7 @@ function EditRoutines({ list, update, sub, remove, folder }) {
     </div>)}</div>
 }
 
-function Routines({ S, update, nav }) {
+export function Routines({ S, update, nav }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState(null)
   // Which folders are open on this device (lib/routine-folders.js), keyed by lower-case name.

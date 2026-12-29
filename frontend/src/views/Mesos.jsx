@@ -54,7 +54,7 @@ export default function Mesos() {
         {m && <input type="date" aria-label="Inicio" value={m.start}
           onChange={e => e.target.value && update(s => { s.mesos[i].start = e.target.value })} />}
       </div>
-      {!routine && <p>Crea primero tus rutinas en Plan.</p>}
+      {!routine && <p>Crea primero tus rutinas en Inicio.</p>}
       {m && routine && <>
         <p><select value={ri} onChange={e => { setRi(+e.target.value); setSel(null) }}>
           {st.routines.map((r, k) => <option key={r.id} value={k}>{r.name}</option>)}

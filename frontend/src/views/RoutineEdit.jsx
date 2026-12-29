@@ -390,7 +390,7 @@ export default function RoutineEdit() {
   const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const r = S.routines.find(x => x.id === id)
-  useEffect(() => { if (!r) nav('/plan') }, [!!r])
+  useEffect(() => { if (!r) nav('/home') }, [!!r])
   // Editing here has no explicit "save" — every field change persists immediately. A single
   // auto-backup on the way out (not per keystroke) covers the whole editing session, deletion
   // included: this still unmounts after the delete button navigates away.
@@ -526,7 +526,7 @@ export default function RoutineEdit() {
 
   return <div className="narrow">
     <div className="hdr">
-      <button className="iconbtn" data-back="/plan" data-tour="routine-back" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/home" data-tour="routine-back" onClick={() => nav('/home')} aria-label="Inicio"><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, margin: '0 12px' }}>
         <input className="input" data-tour="routine-name" aria-label={t('Routine name')} defaultValue={r.name} style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em' }}
           onChange={e => update(s => { s.routines.find(x => x.id === id).name = e.target.value.trim() || t('Routine') })} />
@@ -559,6 +559,16 @@ export default function RoutineEdit() {
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'var(--surface-2)' }}>
       <span style={{ background: 'var(--acc)', color: 'var(--on-acc)', borderRadius: 99, padding: '6px 14px', fontWeight: 600, whiteSpace: 'nowrap' }}>Día {S.routines.findIndex(x => x.id === id) + 1}</span>
       <b style={{ flex: 1, fontSize: 'var(--fs-title3)' }}>{r.name}</b>
+    </div>
+    <div style={{ display: 'flex', gap: 4, padding: '8px 12px' }}>
+      {[[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']].map(([d, letter]) => {
+        const on = [].concat(S.week[d] || []).includes(r.id)
+        return <button key={d} type="button" aria-label={'Toca el día ' + letter} aria-pressed={on} onClick={() => update(s => {
+          const rest = [].concat(s.week[d] || []).filter(x => x !== r.id)
+          const next = on ? rest : [...rest, r.id]
+          if (!next.length) delete s.week[d]; else s.week[d] = next.length > 1 ? next : next[0]
+        })} style={{ flex: 1, height: 34, border: 0, borderRadius: 99, fontWeight: 600, background: on ? 'var(--acc)' : 'var(--surface-3)', color: on ? 'var(--on-acc)' : 'inherit' }}>{letter}</button>
+      })}
     </div>
     {r.ex.length ? <div ref={reorder.listRef} onClickCapture={reorder.onClickCapture}
       className={'list routine-list' + (reorder.drag ? ' is-reordering' : '')}>{r.ex.map((e, i, all) => {
@@ -696,7 +706,7 @@ export default function RoutineEdit() {
         title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
         onConfirm: () => {
           update(s => { deleteRoutine(s, id) })
-          nav('/plan')
+          nav('/home')
         }
       })}><Icon name="trash" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Delete routine')}</span>
         <span className="lrow-s">{t('“{0}” and its exercises will be removed.', r.name)}</span></span></button>
