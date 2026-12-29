@@ -11,6 +11,7 @@ import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+import Lifts from './Lifts.jsx'
 import { arrange, groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
@@ -1061,7 +1062,7 @@ export default function Stats() {
   // no data yet) loses its heading and its index tab (#1914, idea and first version by
   // @faizan200991 in #1940). Its cards still tell Customize which ones have nothing today.
   const draws = items => arrange(S, 'stats', items.filter(x => x.node).map(x => x.id)).length > 0
-  const bodyDraws = bodyOn && draws(bodyItems), liftsDraws = draws(liftsItems)
+  const bodyDraws = bodyOn && draws(bodyItems), liftsDraws = true
   // In the order Customize gave the parts (#1833, lib/page-layout.js statsSectionOrder).
   const sectionList = [
     ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
@@ -1125,7 +1126,8 @@ export default function Stats() {
     </section>,
     lifts: <section key="lifts" className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
       <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
-    <Arranged page="stats" S={S} items={liftsItems} />
+    <Lifts />
+    <Arranged page="stats" S={S} items={liftsItems.filter(x => x.id === 'links')} />
     </section>,
     effort: <section key="effort" className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
       <h2 className="stats-sect-h" id="stats-h-effort">{t('Effort')}</h2>
@@ -1152,7 +1154,6 @@ export default function Stats() {
     {/* A part left out still has its cards report that they draw nothing, so Customize can say so.
         Every card of it is hidden or empty, so this draws nothing itself. */}
     {bodyOn && !bodyDraws && <Arranged page="stats" S={S} items={bodyItems} />}
-    {!liftsDraws && <Arranged page="stats" S={S} items={liftsItems} />}
     <CustomizeLink page="stats" />
   </>
 }
