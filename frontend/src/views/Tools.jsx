@@ -32,6 +32,15 @@ const MI_KM = 1.609344
 
 const BMI_LABEL = { under: 'Underweight', normal: 'Healthy range', over: 'Overweight', obese: 'Obese' }
 
+// La puntuación de fuerza, a la vista en la pantalla de Progreso.
+export function ScoresInline() {
+  const S = countedS(useStore(s => s.S))
+  const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  const bw = Number(lastBW(S)?.w)
+  return <ScoresCard S={S} unit={unit} toKg={v => (unit === 'lb' ? v / LB_PER_KG : v)}
+    bwNow={bw > 0 ? Math.round(bw * 10) / 10 : null} formula={formulaOf(S)} />
+}
+
 export default function Tools() {
   const nav = useNavigate()
   const solo = useSearchParams()[0].get('solo') === 'scores'

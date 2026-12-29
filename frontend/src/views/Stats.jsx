@@ -12,6 +12,7 @@ import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 import Lifts from './Lifts.jsx'
+import { ScoresInline } from './Tools.jsx'
 import { arrange, groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
@@ -947,7 +948,6 @@ export default function Stats() {
     // Every note in one feed (views/Journal.jsx): workouts, sets, exercises, check-ins, days off.
     keep('journal') && <Row key="j" title={t('Journal')} subtitle={t('Every note you wrote, in one place.')} accessory="chevron" className="stats-link" onClick={() => nav('/journal')} />,
     keep('tools') && <Row key="t" title={t('Tools')} subtitle={t('1RM table, RPE load, DOTS, BMI, body fat, pace.')} accessory="chevron" className="stats-link" onClick={() => nav('/tools')} />,
-    keep('scores') && <Row key="s" title={t('Strength scores')} subtitle="DOTS, Wilks, IPF GL" accessory="chevron" className="stats-link" onClick={() => nav('/tools?solo=scores')} />,
     keep('month') && storyMonth && <Row key="month" title={t('Your month')} value={storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)} accessory="chevron"
       className="stats-link month-story" onClick={() => openMonthStory(storyMonth)} />,
     ...(keep('year') ? wrapped : []).map(y => <Row key={y} title={t('Your year')} value={y === thisYear ? t('So far') : String(y)} accessory="chevron"
@@ -978,7 +978,8 @@ export default function Stats() {
       </div>}
       <SeasonDeco spot="stats-web" />
     </div> },
-      { id: 'links', node: statsLinks }]
+      { id: 'links', node: statsLinks },
+      { id: 'scores', node: <ScoresInline /> }]
   const liftsItems = [
       { id: 'progress', node: <div className="card" data-tour="stats-records">
       <SeasonDeco spot="stats-peek" />
