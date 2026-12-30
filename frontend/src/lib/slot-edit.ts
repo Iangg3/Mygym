@@ -6,7 +6,7 @@
 // switch turned off, a mode left behind) and puts the sheet's fields on top.
 
 /** Every slot field the exercise sheet writes, or clears by leaving it out. */
-export const EDITOR_KEYS: readonly string[] = [
+export const EDITOR_KEYS: readonly string[] = ['ranges', 
   // what is planned
   'sets', 'reps', 'repsMin', 'repsMax', 'setsMax', 'sec', 'm', 'min', 'speed', 'incline', 'level',
   'weight', 'mode', 'bodyweight', 'side', 'dbLoad', 'bands', 'tempo', 'repHold',
