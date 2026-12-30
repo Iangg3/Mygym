@@ -1042,7 +1042,6 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <Icon name="pin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
       {t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}
     </div>}
-    {entry.range && <div className="exnote">Rango de reps: {entry.range}</div>}
     {entry.note && <div className="exnote">{entry.note}</div>}
     {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
     {entry.sessionTarget && <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><Icon name="calendar" style={{ fontSize: 'var(--fs-footnote)', flex: 'none', transform: 'translateY(1px)' }} />
@@ -1118,6 +1117,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           {!pairTail && recordLine(i)}
           {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}
           {!pairTail && <div style={{ display: 'flex', gap: 6, alignItems: 'center', margin: '2px 0 10px' }}>
+            {rangeOf(entry, i) && <span aria-label={'Rango serie ' + (i + 1)} style={{ whiteSpace: 'nowrap', fontWeight: 700, color: 'var(--acc-ink)' }}>🎯 {rangeOf(entry, i)}</span>}
             <input className="input" style={{ flex: 1, minWidth: 0 }} maxLength={140} placeholder="Nota de la serie…"
               aria-label={'Nota de la serie ' + (i + 1)} value={s.note || ''}
               onChange={ev => { const v = ev.target.value; mutSet(i, row => { const { note: _n, ...rest } = row; return v ? { ...rest, note: v } : rest }) }} />
@@ -3174,6 +3174,16 @@ function RoutineNoteCard({ name, note }) {
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { lastTouchAt = Date.now() }, true)
 // Test seam: a fresh launch, nobody has touched anything yet.
 export function _resetHintQuiet() { lastTouchAt = 0 }
+
+// Rango objetivo de una serie: el de la semana del mesociclo manda sobre el de la rutina.
+// Las series de calentamiento no cuentan para la numeración.
+function rangeOf(entry, i) {
+  const warm = s => s.type === 'warmup' || s.phase === 'warmup' || s.warmup === true
+  if (!entry.sets[i] || warm(entry.sets[i])) return ''
+  const n = entry.sets.slice(0, i).filter(s => !warm(s)).length
+  if (entry.range) { const p = entry.range.split('/'); return (p[n] ?? p[p.length - 1]).trim() }
+  return entry.target?.ranges?.[n] || ''
+}
 
 export default function Workout() {
   const active = useStore(s => s.S.active)
