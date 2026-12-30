@@ -323,7 +323,18 @@ export function onAppActive(cb) {
 
 // WKWebView can't do blob-URL downloads, so the backup goes out through the OS share sheet
 // (Files, AirDrop, mail, …) from a temp file instead.
+// En el navegador (la web publicada en modo móvil) no hay app nativa: se descarga el archivo.
+function webDownload(blob, filename) {
+  if (globalThis.Capacitor?.isNativePlatform?.() !== false) return false
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = filename
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+  return true
+}
+
 export async function shareExport(json, filename) {
+  if (webDownload(new Blob([json]), filename)) return
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
   const { Share } = await import('@capacitor/share')
   const w = await Filesystem.writeFile({ path: filename, directory: Directory.Cache, data: json, encoding: Encoding.UTF8 })
@@ -334,6 +345,7 @@ export async function shareExport(json, filename) {
 // file crosses the native bridge as base64 in 3 MB pieces, never as one string the size of the
 // whole zip, which could be a few hundred MB.
 export async function shareExportBlob(blob, filename) {
+  if (webDownload(blob, filename)) return
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
   const { Share } = await import('@capacitor/share')
   const { toBase64 } = await import('./media-store-fs.js')
