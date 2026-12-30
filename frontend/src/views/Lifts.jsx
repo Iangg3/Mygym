@@ -50,7 +50,8 @@ function Chart({ series }) {
 export default function Lifts() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const [form, setForm] = useState(null) // { lift, w, r, d }
+  const [form, setForm] = useState(null) // { lift, w, r, d, id? }: con id, se está editando
+  const [hist, setHist] = useState(null) // ejercicio con la lista abierta
   const unit = S.unit || 'kg'
   const series = LIFTS.map(l => ({ ...l, points: history(S, l.id) }))
   const set = k => e => setForm({ ...form, [k]: e.target.value })
@@ -58,7 +59,8 @@ export default function Lifts() {
   const save = () => {
     const w = num(form.w), r = Math.round(num(form.r))
     if (!(w > 0) || !(r > 0) || !form.d) return
-    update(s => { s.liftLog = [...(s.liftLog || []), { id: Date.now().toString(36), lift: form.lift, d: form.d, w, r }] })
+    const entry = { id: form.id || Date.now().toString(36), lift: form.lift, d: form.d, w, r }
+    update(s => { s.liftLog = [...(s.liftLog || []).filter(x => x.id !== entry.id), entry] })
     setForm(null)
   }
 
@@ -66,7 +68,7 @@ export default function Lifts() {
     <>
       {series.map(l => {
         const last = l.points.at(-1)
-        const manual = last && (S.liftLog || []).find(x => x.id === last.id)
+        const mine = (S.liftLog || []).filter(x => x.lift === l.id).sort((a, b) => b.d.localeCompare(a.d))
         const open = form?.lift === l.id
         return (
           <div className="card" key={l.id} style={{ borderLeft: '6px solid ' + l.color, marginBottom: 10 }}>
@@ -82,11 +84,21 @@ export default function Lifts() {
               <input className="input" inputMode="decimal" placeholder={unit} aria-label="Peso" value={form.w} onChange={set('w')} />
               <input className="input" inputMode="numeric" placeholder="Reps" aria-label="Repeticiones" value={form.r} onChange={set('r')} />
               <input className="input" type="date" aria-label="Fecha" value={form.d} onChange={set('d')} />
-              <Button size="sm" onClick={save}>Guardar</Button>
+              <Button size="sm" onClick={save}>{form.id ? 'Guardar cambios' : 'Guardar'}</Button>
             </div>}
-            {open && manual && <button type="button" className="small dim" style={{ background: 'none', border: 0, padding: '8px 0 0' }}
-              onClick={() => { if (window.confirm('¿Borrar el último apuntado a mano?')) update(s => { s.liftLog = s.liftLog.filter(x => x.id !== manual.id) }) }}>
-              Borrar el último apuntado a mano</button>}
+            {mine.length > 0 && <button type="button" className="small dim" style={{ background: 'none', border: 0, padding: '8px 0 0' }}
+              onClick={() => setHist(hist === l.id ? null : l.id)}>{hist === l.id ? 'Ocultar' : 'Editar'} apuntados ({mine.length})</button>}
+            {hist === l.id && mine.map(x => (
+              <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                <span style={{ flex: 1 }}>{day(x.d)} · {x.w} {unit} × {x.r}</span>
+                <button type="button" className="iconbtn" aria-label={'Editar ' + day(x.d)} onClick={() => setForm({ ...x })}>✎</button>
+                <button type="button" className="iconbtn" aria-label={'Borrar ' + day(x.d)} onClick={() => {
+                  if (!window.confirm('¿Borrar ' + x.w + ' ' + unit + ' del ' + day(x.d) + '?')) return
+                  update(s => { s.liftLog = s.liftLog.filter(y => y.id !== x.id) })
+                  if (form?.id === x.id) setForm(null)
+                }}>✕</button>
+              </div>
+            ))}
           </div>
         )
       })}
