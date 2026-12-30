@@ -2997,7 +2997,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       }
       // The bands each set starts with (lib/bands.js), only on a band exercise and only when picked.
       const planBands = bandsOn ? setBandsOf({ bands: c.bands }) : []
-      const out = { sets, mode: 'reps', reps, weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withSubs, ...(planBands.length ? { bands: planBands } : {}) }
+      const out = { sets, mode: 'reps', reps, weight: Math.max(0, c.weight || 0), ...((c.ranges || []).some(Boolean) ? { ranges: Array.from({ length: sets }, (_, k) => (c.ranges[k] || '').trim()) } : {}), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withSubs, ...(planBands.length ? { bands: planBands } : {}) }
       const tempo = normalizeTempo(c.tempo)
       if (tempo) out.tempo = tempo
       // Hold each rep (lib/rep-hold.ts): written only when set.
@@ -3099,9 +3099,22 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
-        {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
+    {mode === 'reps' && <>
+        {/* Rango de repeticiones por serie, en lugar del peso: el peso se apunta al entrenar. */}
+        <div style={{ marginBottom: 18 }}>
+          <div className="small dim" style={{ marginBottom: 6 }}>Rango de repeticiones por serie</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+            {Array.from({ length: Math.max(1, Math.round(c.sets) || 1) }, (_, k) => (
+              <label key={k} className="small">Serie {k + 1}
+                <input className="input" style={{ width: '100%', textAlign: 'center' }} placeholder="8-10" aria-label={'Rango serie ' + (k + 1)}
+                  value={c.ranges?.[k] || ''} onChange={e => { const v = e.target.value; setC(x => { const ranges = Array.from({ length: Math.max(k + 1, x.ranges?.length || 0) }, (_, j) => x.ranges?.[j] || ''); ranges[k] = v; return { ...x, ranges } }) }} />
+              </label>
+            ))}
+          </div>
+        </div>
+    </>}
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
     {/* Pyramid sets: a row per set, each with its own reps or Max, rest and weight. A set left
         at 0 weight starts from that same set last time (buildSets). */}
