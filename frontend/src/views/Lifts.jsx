@@ -25,23 +25,31 @@ function history(S, id) {
   return Object.values(best).sort((a, b) => a.d.localeCompare(b.d))
 }
 
-function Chart({ series }) {
+// Eje X: tiempo. Eje Y: peso. Las repeticiones se apuntan pero no cuentan en la gráfica.
+function Chart({ series, unit }) {
   const all = series.flatMap(s => s.points)
   if (!all.length) return <p className="small dim">Apunta tu primer levantamiento y aquí saldrá la gráfica.</p>
   const ts = all.map(p => Date.parse(p.d)), kg = all.map(p => p.w)
-  const t0 = Math.min(...ts), t1 = Math.max(...ts), lo = Math.min(...kg), hi = Math.max(...kg)
-  const x = p => t1 > t0 ? 34 + (Date.parse(p.d) - t0) / (t1 - t0) * 256 : 162
-  const y = p => hi > lo ? 130 - (p.w - lo) / (hi - lo) * 115 : 72
-  const iso = t => new Date(t).toISOString().slice(0, 10)
+  const t0 = Math.min(...ts), t1 = Math.max(...ts)
+  // escala redondeada de 10 en 10, con 4 tramos
+  const lo = Math.floor(Math.min(...kg) / 10) * 10
+  const step = Math.max(5, Math.ceil((Math.max(...kg) - lo) / 4 / 5) * 5)
+  const x = t => t1 > t0 ? 46 + (t - t0) / (t1 - t0) * 232 : 164
+  const y = w => 160 - (w - lo) / (step * 4) * 140
+  const corta = t => new Date(t).toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/')
+  const fechas = t1 > t0 ? [t0, (t0 + t1) / 2, t1] : [t0]
   return (
-    <svg viewBox="0 0 300 152" width="100%" role="img" aria-label="Progresión de peso muerto, press de banca y sentadilla">
-      <g fill="currentColor" fontSize="10" opacity=".6">
-        <text x="0" y="18">{hi}</text>{hi > lo && <text x="0" y="133">{lo}</text>}
-        <text x="34" y="150">{day(iso(t0))}</text>{t1 > t0 && <text x="290" y="150" textAnchor="end">{day(iso(t1))}</text>}
+    <svg viewBox="0 0 300 192" width="100%" role="img" aria-label="Peso en el tiempo de peso muerto, press de banca y sentadilla">
+      <g stroke="currentColor" opacity=".15">{[0, 1, 2, 3, 4].map(i => <line key={i} x1="34" x2="296" y1={y(lo + i * step)} y2={y(lo + i * step)} />)}</g>
+      <g fill="currentColor" fontSize="10" opacity=".7">
+        {[0, 1, 2, 3, 4].map(i => <text key={i} x="30" y={y(lo + i * step) + 3} textAnchor="end">{lo + i * step}</text>)}
+        {fechas.map(t => <text key={t} x={x(t)} y="174" textAnchor="middle">{corta(t)}</text>)}
+        <text x="2" y="9">Peso ({unit})</text>
+        <text x="164" y="189" textAnchor="middle">Tiempo</text>
       </g>
       {series.map(s => <g key={s.id} fill={s.color} stroke={s.color}>
-        <polyline fill="none" strokeWidth="2.5" points={s.points.map(p => x(p) + ',' + y(p)).join(' ')} />
-        {s.points.map(p => <circle key={p.d} cx={x(p)} cy={y(p)} r="3.5" />)}
+        <polyline fill="none" strokeWidth="2.5" points={s.points.map(p => x(Date.parse(p.d)) + ',' + y(p.w)).join(' ')} />
+        {s.points.map(p => <circle key={p.d} cx={x(Date.parse(p.d))} cy={y(p.w)} r="3.5" />)}
       </g>)}
     </svg>
   )
@@ -106,7 +114,7 @@ export default function Lifts() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
           {LIFTS.map(l => <span key={l.id} className="small"><span style={{ color: l.color }}>●</span> {l.name}</span>)}
         </div>
-        <Chart series={series} />
+        <Chart series={series} unit={unit} />
       </div>
     </>
   )
